@@ -1,1 +1,58 @@
-# jellyfin-dont-watch-without-me
+# Don't Watch Without Me
+
+Show who wants to watch a movie, series, or episode together on your Jellyfin server.
+
+## Compatibility
+
+| Client | Eye button |
+| --- | --- |
+| Jellyfin Web served by Jellyfin Server 12.4 | Supported target |
+| Official Jellyfin mobile apps on Android and iOS | Expected to work through their embedded web interface. On-device verification is pending. |
+| Official Jellyfin app on Google TV and Fire TV / Fire TV Stick | Requires native client support. |
+
+Install a Jellyfin 12-compatible version of [File Transformation](https://github.com/IAmParadox27/jellyfin-plugin-file-transformation) to load the controls into Jellyfin Web.
+
+## Install from the Jellyfin catalog
+
+A published release is required for the catalog URL to resolve.
+
+1. In Jellyfin, open **Dashboard → Plugins → Repositories**.
+2. Add the File Transformation repository using `https://www.iamparadox.dev/jellyfin/plugins/manifest.json`. Install **File Transformation** from the catalog.
+3. Add **Don't Watch Without Me** using this repository URL:
+
+   ```text
+   https://github.com/dcp3450/jellyfin-dont-watch-without-me/releases/latest/download/manifest.json
+   ```
+
+4. Open the plugin catalog, install **Don't Watch Without Me**, and restart Jellyfin.
+5. Reload Jellyfin Web or fully close and reopen the mobile app. Open a movie, series, or episode and look for the eye beside **Play** or **Resume**.
+
+## Use
+
+1. Select the **eye** on an item's details page.
+2. Select any number of users who can access the item. Select **Save request**.
+3. Reopen the eye to change the selection. **Clear selections**, followed by **Save request**, keeps an active request with no named viewers. **Remove my request** deletes your request.
+
+An active request highlights the eye for accounts that can see the request. The caption shows **Alex wants to watch this with Sarah and Jamie**, or **Alex wants to watch this** if the selection is empty. Selecting users adds their names to the shared caption. It does not send a private invitation. Requests are item-specific, so a series and its episodes can have separate requests. Other users can add or remove their own requests independently. Playback stays available.
+
+The picker includes enabled accounts with access to the item, including accounts hidden from Jellyfin's sign-in screen. Signed-in users with access to the item can see its shared captions. Requests are stored in `watch-together.json` in Jellyfin's data directory.
+
+## Install a ZIP manually
+
+Install File Transformation and stop Jellyfin. Extract the plugin ZIP into its own folder under the Jellyfin plugins directory (for example `plugins/Don't Watch Without Me_0.1.0.0`). Start Jellyfin and reload the client. If the eye is missing, confirm both plugins are enabled and check the Jellyfin log for File Transformation registration errors.
+
+## Build from source
+
+With the .NET 10 SDK:
+
+```sh
+dotnet build src/Jellyfin.Plugin.WatchTogether.csproj -c Release
+```
+
+Run `python scripts/package.py` to generate the install ZIP and catalog manifest in `dist/`.
+
+## Release
+
+The GitHub Actions workflow validates changes to `develop`. Push a tag matching the four-part project version, such as `v0.1.0.0`, to build and publish the plugin ZIP and catalog manifest to GitHub Releases.
+
+The eye glyph is Google's [Material Icons Visibility](https://github.com/google/material-design-icons/blob/master/src/action/visibility/materialicons/24px.svg), distributed under [Apache License 2.0](https://github.com/google/material-design-icons/blob/master/LICENSE).
