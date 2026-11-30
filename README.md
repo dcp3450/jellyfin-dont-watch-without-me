@@ -53,6 +53,18 @@ Run `python scripts/package.py` to generate the install ZIP and catalog manifest
 
 ## Release
 
-The GitHub Actions workflow validates changes to `develop`. Push a tag matching the four-part project version, such as `v0.1.0.0`, to build and publish the plugin ZIP and catalog manifest to GitHub Releases.
+The [Build plugin workflow](https://github.com/dcp3450/jellyfin-dont-watch-without-me/actions/workflows/build.yml) validates changes to `develop`. A matching version tag triggers publication.
+
+1. After merging the release changes, confirm the build passed for the commit you intend to release. From a local clone with `origin` pointing at this repository, fetch the updated branch and tag that commit:
+
+   ```sh
+   git fetch origin develop --tags
+   git tag v0.1.0.0 origin/develop
+   git push origin refs/tags/v0.1.0.0
+   ```
+
+   For later releases, use the four-part version in the project file and push a new tag for each release.
+2. Confirm the tag run succeeds and [GitHub Releases](https://github.com/dcp3450/jellyfin-dont-watch-without-me/releases) lists both `watch-together-0.1.0.0.zip` and `manifest.json`. The manifest should point to the published ZIP and report `12.4.0.0` as the target ABI for this release.
+3. Open the manifest URL in [Install from the Jellyfin catalog](#install-from-the-jellyfin-catalog) and confirm it serves JSON. Add that URL to a Jellyfin 12.4 server with File Transformation and install the plugin from the catalog. After restarting, verify the eye and shared caption with two accounts.
 
 The eye glyph is Google's [Material Icons Visibility](https://github.com/google/material-design-icons/blob/master/src/action/visibility/materialicons/24px.svg), distributed under [Apache License 2.0](https://github.com/google/material-design-icons/blob/master/LICENSE).
