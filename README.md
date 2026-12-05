@@ -37,6 +37,8 @@ An active request highlights the eye for accounts that can see the request. The 
 
 The picker includes enabled accounts with access to the item, including accounts hidden from Jellyfin's sign-in screen. Signed-in users with access to the item can see its shared captions. Requests are stored in `watch-together.json` in Jellyfin's data directory.
 
+Open **Watch Together** from Jellyfin Web's left navigation to see two lists. **Requested for me** shows titles where someone selected you and groups requesters by title. **My requests** shows the titles you've requested and the viewers you selected. Select a title to open its details, where you can play it or edit your request with the eye button.
+
 ## Install a ZIP manually
 
 Install File Transformation and stop Jellyfin. Extract the plugin ZIP into its own folder under the Jellyfin plugins directory (for example `plugins/Don't Watch Without Me_0.1.0.0`). Start Jellyfin and reload the client. If the eye is missing, confirm both plugins are enabled and check the Jellyfin log for File Transformation registration errors.

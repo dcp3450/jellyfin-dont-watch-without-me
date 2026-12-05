@@ -27,10 +27,25 @@
         .watch-together-actions button[type="submit"] { background: #006eb5; }
         .watch-together-dialog :focus-visible { outline: 2px solid #45e0d1; outline-offset: 2px; }
         .watch-together-error { color: #ffb4ab; }
+        .watch-together-list { width: min(60em, calc(100vw - 2em)); max-height: calc(100dvh - 2em); }
+        .watch-together-list-header { display: flex; justify-content: space-between; align-items: center; gap: 1em; }
+        .watch-together-list-header h2, .watch-together-list-header .watch-together-actions { margin: 0; }
+        .watch-together-list-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr));
+            gap: .75em; list-style: none; margin: 0; padding: 0; }
+        .watch-together-list-item { display: flex; align-items: center; gap: .75em; min-height: 6em;
+            padding: .5em; color: inherit; background: #2d3136; border-radius: .35em; text-decoration: none; }
+        .watch-together-list-item:hover { background: #353a40; }
+        .watch-together-list-item img { width: 3.5em; height: 5em; object-fit: cover; border-radius: .25em; }
+        .watch-together-list-item strong, .watch-together-list-item span { display: block; overflow-wrap: anywhere; }
+        .watch-together-list-item span { color: #d0d5da; margin-top: .25em; }
+        .watch-together-modern-link { display: flex; align-items: center; gap: 1.5em; padding: .65em 1em;
+            color: inherit; text-decoration: none; }
+        .watch-together-modern-link:hover, .watch-together-modern-link:focus-visible { background: #ffffff15; }
     `;
     document.head.append(style);
 
     let current;
+    let watchList;
     let pending = false;
 
     function create(tag, className, content) {
@@ -44,6 +59,135 @@
         return window.ApiClient === state.client
             && state.client.getCurrentUserId() === state.userId
             && window.location.hash === state.route;
+    }
+
+    function renderListSection(state, title, items, caption, empty) {
+        const section = create('section');
+        section.append(create('h3', '', title));
+        if (!items.length) {
+            section.append(create('p', '', empty));
+            return section;
+        }
+
+        const cards = create('ul', 'watch-together-list-items');
+        for (const item of items) {
+            const row = create('li');
+            const link = create('a', 'watch-together-list-item');
+            const parameters = new URLSearchParams({ id: item.id, serverId: state.client.serverId() });
+            link.href = '#/details?' + parameters;
+            link.addEventListener('click', () => state.dialog.close());
+            if (item.hasImage) {
+                const image = create('img');
+                image.alt = '';
+                image.loading = 'lazy';
+                image.addEventListener('error', () => image.remove(), { once: true });
+                image.src = state.client.getUrl(`Items/${item.id}/Images/Primary`, { maxHeight: 160 });
+                link.append(image);
+            }
+            const text = create('div');
+            text.append(create('strong', '', item.title), create('span', '', caption(item.people)));
+            link.append(text);
+            row.append(link);
+            cards.append(row);
+        }
+        section.append(cards);
+        return section;
+    }
+
+    async function loadWatchList(state) {
+        if (state.loading) return;
+        state.loading = true;
+        try {
+            const entries = await state.client.ajax({
+                type: 'GET', url: new URL('../Requests', apiRoot).href, dataType: 'json'
+            });
+            if (watchList !== state || !state.dialog.open || !sessionMatches(state)) return;
+
+            state.contents.replaceChildren(
+                renderListSection(state, 'Requested for me', entries.incoming,
+                    names => 'Requested by ' + list.format(names), 'No one has requested a title with you yet.'),
+                renderListSection(state, 'My requests', entries.outgoing,
+                    names => names.length ? 'With ' + list.format(names) : 'No selected viewers are currently available.',
+                    'No watch requests yet. Use the eye on a title to make one.')
+            );
+        } catch {
+            if (watchList !== state || !state.dialog.open || !sessionMatches(state)) return;
+            const retry = create('button', '', 'Try again');
+            retry.type = 'button';
+            retry.addEventListener('click', () => void loadWatchList(state));
+            const actions = create('div', 'watch-together-actions');
+            actions.append(retry);
+            state.contents.replaceChildren(create('p', 'watch-together-error', 'Could not load watch requests.'), actions);
+        } finally {
+            state.loading = false;
+        }
+    }
+
+    function openWatchList(link) {
+        const client = window.ApiClient;
+        const userId = client?.getCurrentUserId();
+        if (watchList?.dialog.open || !userId || !isLocalClient(client)) return;
+
+        const dialog = create('dialog', 'watch-together-dialog watch-together-list');
+        dialog.setAttribute('aria-labelledby', 'watch-together-list-heading');
+        const heading = create('h2', '', 'Watch Together');
+        heading.id = 'watch-together-list-heading';
+        const close = create('button', '', 'Close');
+        close.type = 'button';
+        close.addEventListener('click', () => dialog.close());
+        const actions = create('div', 'watch-together-actions');
+        actions.append(close);
+        const header = create('div', 'watch-together-list-header');
+        header.append(heading, actions);
+        const contents = create('div');
+        const loading = create('p', '', 'Loading watch requests…');
+        loading.setAttribute('role', 'status');
+        contents.append(loading);
+        dialog.append(header, contents);
+        document.body.append(dialog);
+        const state = { client, userId, route: location.hash, dialog, contents };
+        watchList = state;
+        dialog.addEventListener('close', () => {
+            dialog.remove();
+            if (watchList === state) {
+                watchList = null;
+                if (sessionMatches(state) && link.getClientRects().length) link.focus();
+            }
+        });
+        dialog.showModal();
+        void loadWatchList(state);
+    }
+
+    function isLocalClient(client) {
+        return new URL(client.getUrl('WatchTogether/Items/'), location.href).href === apiRoot.href;
+    }
+
+    function syncWatchListNavigation(available) {
+        if (!available) {
+            document.querySelectorAll('.watch-together-nav').forEach(element => element.remove());
+            return;
+        }
+
+        for (const home of document.querySelectorAll('.mainDrawer a[href$="#/home"], .MuiDrawer-paper a[href$="#/home"]')) {
+            const modern = home.closest('.MuiDrawer-paper');
+            const anchor = modern ? home.closest('li') : home;
+            if (!anchor || anchor.parentElement.querySelector(':scope > .watch-together-nav')) continue;
+
+            const link = create('a', modern ? 'watch-together-modern-link' : 'navMenuOption lnkMediaFolder');
+            link.href = '#';
+            link.setAttribute('aria-haspopup', 'dialog');
+            const icon = create('span', 'material-icons navMenuOptionIcon visibility');
+            icon.setAttribute('aria-hidden', 'true');
+            link.append(icon, create('span', 'navMenuOptionText', 'Watch Together'));
+            link.addEventListener('click', event => {
+                event.preventDefault();
+                openWatchList(link);
+            });
+            const entry = modern ? create('li') : link;
+            if (modern) entry.append(link);
+            entry.classList.add('watch-together-nav');
+            anchor.after(entry);
+        }
     }
 
     async function request(state, method = 'GET', body) {
@@ -176,11 +320,13 @@
         const serverId = parameters.get('serverId');
         const client = window.ApiClient;
         const userId = client?.getCurrentUserId();
+        const localSession = Boolean(userId && isLocalClient(client));
+        if (watchList && !sessionMatches(watchList)) watchList.dialog.close();
+        syncWatchListNavigation(localSession);
         const row = document.querySelector('.itemDetailPage:not(.hide) .mainDetailButtons');
         const play = row?.querySelector('.btnPlay');
         const valid = path === 'details' && /^[a-f0-9-]{32,36}$/i.test(itemId || '')
-            && play && userId && (!serverId || serverId === client.serverId())
-            && new URL(client.getUrl('WatchTogether/Items/'), location.href).href === apiRoot.href;
+            && play && localSession && (!serverId || serverId === client.serverId());
 
         if (current && (!valid || current.row !== row || !sessionMatches(current))) {
             const previous = current;
@@ -224,6 +370,7 @@
     new MutationObserver(scheduleSync).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     window.addEventListener('hashchange', scheduleSync);
     window.addEventListener('focus', () => {
+        if (watchList?.dialog.open && sessionMatches(watchList)) void loadWatchList(watchList);
         if (current && sessionMatches(current)) {
             const state = current;
             void request(state).then(item => display(state, item)).catch(() => {});
