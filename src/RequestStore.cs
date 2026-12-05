@@ -24,6 +24,20 @@ public sealed class RequestStore
         }
     }
 
+    public KeyValuePair<Guid, WatchRequest[]>[] ReadForUser(Guid userId)
+    {
+        lock (gate)
+        {
+            return Load()
+                .Select(item => KeyValuePair.Create(item.Key, item.Value
+                    .Where(request => request.ViewerIds.Length > 0
+                        && (request.OwnerId == userId || request.ViewerIds.Contains(userId)))
+                    .ToArray()))
+                .Where(item => item.Value.Length > 0)
+                .ToArray();
+        }
+    }
+
     public void Update(Guid itemId, Guid ownerId, Guid[]? viewerIds)
     {
         lock (gate)
