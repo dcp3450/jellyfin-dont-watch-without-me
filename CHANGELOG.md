@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.1.0
+
+- Made **Watch Together** accessible from the top-right user menu in Jellyfin Web, including layouts where the left navigation is hidden.
+
+### Files created
+
+None.
+
+### Files edited
+
+- `CHANGELOG.md`
+- `README.md`
+- `src/Jellyfin.Plugin.WatchTogether.csproj`
+- `src/client.js`
+
+### Files deleted
+
+None.
+
 ## 0.2.0.0
 
 - Added **Watch Together** to Jellyfin Web's left navigation. **Requested for me** groups people who requested a title with you, and **My requests** lists the titles you've requested and the viewers you selected. Choose a title to open its Jellyfin details page.
