@@ -168,6 +168,33 @@
             return;
         }
 
+        const userMenu = document.querySelector('#app-user-menu [role="menu"]');
+        if (userMenu && !userMenu.querySelector('.watch-together-nav')) {
+            const settings = userMenu.querySelector('a[href$="#/mypreferencesmenu"]') || userMenu.firstElementChild;
+            if (settings) {
+                const entry = create('li', `${settings.className} watch-together-nav`);
+                entry.setAttribute('role', 'menuitem');
+                entry.setAttribute('aria-haspopup', 'dialog');
+                entry.tabIndex = -1;
+                const icon = create('span', 'MuiListItemIcon-root');
+                const glyph = create('span', 'material-icons visibility');
+                glyph.setAttribute('aria-hidden', 'true');
+                icon.append(glyph);
+                entry.append(icon, create('span', 'MuiListItemText-root', 'Watch Together'));
+                entry.addEventListener('click', () => {
+                    const userButton = document.querySelector('[aria-controls="app-user-menu"]');
+                    entry.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+                    requestAnimationFrame(() => openWatchList(userButton || entry));
+                });
+                entry.addEventListener('keydown', event => {
+                    if (event.key !== 'Enter' && event.key !== ' ') return;
+                    event.preventDefault();
+                    entry.click();
+                });
+                settings.after(entry);
+            }
+        }
+
         for (const home of document.querySelectorAll('.mainDrawer a[href$="#/home"], .MuiDrawer-paper a[href$="#/home"]')) {
             const modern = home.closest('.MuiDrawer-paper');
             const anchor = modern ? home.closest('li') : home;

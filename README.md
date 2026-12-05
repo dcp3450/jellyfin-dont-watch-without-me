@@ -37,7 +37,7 @@ An active request highlights the eye for accounts that can see the request. The 
 
 The picker includes enabled accounts with access to the item, including accounts hidden from Jellyfin's sign-in screen. Signed-in users with access to the item can see its shared captions. Requests are stored in `watch-together.json` in Jellyfin's data directory.
 
-Open **Watch Together** from Jellyfin Web's left navigation to see two lists. **Requested for me** shows titles where someone selected you and groups requesters by title. **My requests** shows the titles you've requested and the viewers you selected. Select a title to open its details, where you can play it or edit your request with the eye button.
+Open **Watch Together** from the top-right user menu or the left navigation in Jellyfin Web. **Requested for me** shows titles where someone selected you and groups requesters by title. **My requests** shows the titles you've requested and the viewers you selected. Select a title to open its details, where you can play it or edit your request with the eye button.
 
 ## Install a ZIP manually
 
