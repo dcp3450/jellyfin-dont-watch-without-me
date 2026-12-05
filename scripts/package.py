@@ -1,49 +1,77 @@
+import argparse
 import hashlib
 import json
 import os
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.request import urlopen
 from zipfile import ZIP_DEFLATED, ZipFile
 
 root = Path(__file__).resolve().parent.parent
 project = ET.parse(root / "src/Jellyfin.Plugin.WatchTogether.csproj")
-version = project.findtext(".//Version")
+parser = argparse.ArgumentParser()
+parser.add_argument("--backfill", metavar="TAG", help="Rebuild the catalog manifest for a published tag")
+args = parser.parse_args()
+version = args.backfill.removeprefix("v") if args.backfill else project.findtext(".//Version")
 target = project.findtext(".//TargetFramework")
 tag = f"v{version}"
 if os.environ.get("GITHUB_REF_TYPE") == "tag" and os.environ["GITHUB_REF_NAME"] != tag:
     raise SystemExit(f"Tag must match the project version ({tag})")
 
 changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
-_, heading, release_notes = changelog.partition(f"\n## {version}\n")
-release_notes = release_notes.partition("\n## ")[0].strip()
-if not heading or not release_notes:
+notes = dict(section.split("\n", 1) for section in changelog.split("\n## ")[1:])
+if not notes.get(version, "").strip():
     raise SystemExit(f"Add release notes under '## {version}' in CHANGELOG.md")
 
 dist = root / "dist"
 dist.mkdir(exist_ok=True)
-dll = root / f"src/bin/Release/{target}/Jellyfin.Plugin.WatchTogether.dll"
-archive = dist / f"watch-together-{version}.zip"
-with ZipFile(archive, "w", compression=ZIP_DEFLATED) as output:
-    output.write(dll, dll.name)
-    license_file = root / "MATERIAL-ICONS-LICENSE.txt"
-    output.write(license_file, license_file.name)
-
 release_url = "https://github.com/dcp3450/jellyfin-dont-watch-without-me/releases/download"
+guid = "a670ba03-1c7c-4f64-9466-cfa7c891e61b"
+
+
+def published_version(release_version):
+    url = f"{release_url}/v{release_version}/manifest.json"
+    with urlopen(url, timeout=30) as response:
+        packages = json.load(response)
+    for package in packages:
+        if package["guid"] == guid:
+            for entry in package["versions"]:
+                if entry["version"] == release_version:
+                    return {**entry, "changelog": notes[release_version].strip()}
+    raise SystemExit(f"Missing version {release_version} in {url}")
+
+
+versions = []
+if args.backfill:
+    versions.append(published_version(version))
+else:
+    dll = root / f"src/bin/Release/{target}/Jellyfin.Plugin.WatchTogether.dll"
+    archive = dist / f"watch-together-{version}.zip"
+    with ZipFile(archive, "w", compression=ZIP_DEFLATED) as output:
+        output.write(dll, dll.name)
+        license_file = root / "MATERIAL-ICONS-LICENSE.txt"
+        output.write(license_file, license_file.name)
+    versions.append({
+        "version": version,
+        "changelog": notes[version].strip(),
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": f"{release_url}/{tag}/{archive.name}",
+        "checksum": hashlib.md5(archive.read_bytes(), usedforsecurity=False).hexdigest(),
+        "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    })
+
+if args.backfill or os.environ.get("GITHUB_REF_TYPE") == "tag":
+    older_versions = list(notes)[list(notes).index(version) + 1:]
+    versions.extend(published_version(older_version) for older_version in older_versions)
+
 manifest = [{
-    "guid": "a670ba03-1c7c-4f64-9466-cfa7c891e61b",
+    "guid": guid,
     "name": "Don't Watch Without Me",
     "overview": "Shared requests to watch Jellyfin titles together",
     "description": "Mark movies, shows, and episodes you want to watch together.",
     "owner": "dcp3450",
     "category": "General",
-    "versions": [{
-        "version": version,
-        "changelog": release_notes,
-        "targetAbi": "12.4.0.0",
-        "sourceUrl": f"{release_url}/{tag}/{archive.name}",
-        "checksum": hashlib.md5(archive.read_bytes(), usedforsecurity=False).hexdigest(),
-        "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-    }],
+    "versions": versions,
 }]
 (dist / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
