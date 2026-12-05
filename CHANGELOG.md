@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.0.0
+
+- Added **Watch Together** to Jellyfin Web's left navigation. **Requested for me** groups people who requested a title with you, and **My requests** lists the titles you've requested and the viewers you selected. Choose a title to open its Jellyfin details page.
+- Jellyfin's **Revision History** now retains earlier releases and their notes when a new version is published.
+
+### Files created
+
+None.
+
+### Files edited
+
+- `CHANGELOG.md`
+- `README.md`
+- `scripts/package.py`
+- `src/Jellyfin.Plugin.WatchTogether.csproj`
+- `src/RequestStore.cs`
+- `src/WatchTogetherController.cs`
+- `src/client.js`
+
+### Files deleted
+
+None.
+
 ## 0.1.2.0
 
 - Fixed the active eye icon so it matches the teal request caption. The inactive eye is white.
