@@ -57,6 +57,8 @@ In each version bump PR, add a section to [CHANGELOG.md](CHANGELOG.md) using the
 
 List repository-relative paths under **Files created**, **Files edited**, and **Files deleted**. Compare the previous release tag with the version bump branch using `git diff --name-status --no-renames <previous-tag> HEAD` after committing the release changes. Use `None` for an empty list. For the initial release, use the tracked files in the first tag as the baseline.
 
+Tagged builds include all published versions listed in the changelog. Keep their release manifests and ZIPs available so packaging can preserve each version's download metadata. To regenerate the catalog manifest for an existing release, run `python scripts/package.py --backfill <release-tag>`. This writes `dist/manifest.json` for review.
+
 The [Build plugin workflow](https://github.com/dcp3450/jellyfin-dont-watch-without-me/actions/workflows/build.yml) validates changes to `develop`. A matching version tag triggers publication.
 
 1. After merging the release changes, confirm the build passed for the commit you intend to release. From a local clone with `origin` pointing at this repository, fetch the updated branch and tag that commit:
