@@ -1,0 +1,50 @@
+# Changelog
+
+## 0.1.1.0
+
+- The eye icon is white when inactive and matches the request caption when active.
+- Saving without selecting any viewers removes your request. Previously saved empty requests no longer activate the eye.
+- The Jellyfin catalog now shows the notes for the published version.
+
+### Files created
+
+- `CHANGELOG.md`
+
+### Files edited
+
+- `README.md`
+- `scripts/package.py`
+- `src/Jellyfin.Plugin.WatchTogether.csproj`
+- `src/RequestStore.cs`
+- `src/client.js`
+
+### Files deleted
+
+None.
+
+## 0.1.0.0
+
+- Added shared watch requests for movies, series, and episodes in Jellyfin Web.
+- Added a viewer picker and a shared caption showing who wants to watch together.
+
+### Files created
+
+- `.github/workflows/build.yml`
+- `.gitignore`
+- `LICENSE`
+- `MATERIAL-ICONS-LICENSE.txt`
+- `README.md`
+- `scripts/package.py`
+- `src/Jellyfin.Plugin.WatchTogether.csproj`
+- `src/Plugin.cs`
+- `src/RequestStore.cs`
+- `src/WatchTogetherController.cs`
+- `src/client.js`
+
+### Files edited
+
+None.
+
+### Files deleted
+
+None.
