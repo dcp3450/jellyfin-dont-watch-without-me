@@ -8,7 +8,9 @@
         : { format: names => names.join(', ') };
     const style = document.createElement('style');
     style.textContent = `
-        .watch-together-button svg { width: 1.5em; height: 1.5em; fill: currentColor; }
+        .watch-together-button { color: #fff; }
+        .watch-together-button svg { width: 1.5em; height: 1.5em; color: inherit; }
+        .watch-together-button svg path { fill: currentColor; }
         .watch-together-button[hidden], .watch-together-status[hidden] { display: none !important; }
         .watch-together-button[data-active="true"], .watch-together-status { color: #45e0d1; }
         .watch-together-status { margin-block: .5em; overflow-wrap: anywhere; }
@@ -87,8 +89,8 @@
         dialog.setAttribute('aria-label', label);
         const heading = create('h2', '', label);
         const instructions = create('p', '', eligibleViewers.length
-            ? 'Choose who you want to watch this with.'
-            : 'You can save a request without selecting anyone.');
+            ? 'Choose who you want to watch this with. Saving with no selections removes your request.'
+            : 'No viewers are available for this item.');
         const form = create('form');
         const options = create('div', 'watch-together-options');
         const checks = eligibleViewers.map(({ id, name }) => {

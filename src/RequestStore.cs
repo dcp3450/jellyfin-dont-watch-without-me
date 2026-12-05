@@ -20,7 +20,7 @@ public sealed class RequestStore
     {
         lock (gate)
         {
-            return Load().GetValueOrDefault(itemId) ?? [];
+            return Load().GetValueOrDefault(itemId)?.Where(request => request.ViewerIds.Length > 0).ToArray() ?? [];
         }
     }
 
@@ -30,7 +30,7 @@ public sealed class RequestStore
         {
             var current = Load();
             var requests = (current.GetValueOrDefault(itemId) ?? []).Where(request => request.OwnerId != ownerId);
-            if (viewerIds is not null)
+            if (viewerIds is { Length: > 0 })
             {
                 requests = requests.Append(new WatchRequest(ownerId, viewerIds));
             }
