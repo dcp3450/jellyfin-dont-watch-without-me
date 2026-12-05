@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.2.0
+
+- Fixed the active eye icon so it matches the teal request caption. The inactive eye is white.
+- Simplified the request dialog to **Save**, **Clear**, and **Cancel**. To remove a request, choose **Clear** and then **Save**.
+
+### Files created
+
+None.
+
+### Files edited
+
+- `CHANGELOG.md`
+- `README.md`
+- `src/Jellyfin.Plugin.WatchTogether.csproj`
+- `src/client.js`
+
+### Files deleted
+
+None.
+
 ## 0.1.1.0
 
 - The eye icon is white when inactive and matches the request caption when active.

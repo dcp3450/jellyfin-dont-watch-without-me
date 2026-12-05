@@ -30,8 +30,8 @@ A published release is required for the catalog URL to resolve.
 ## Use
 
 1. Select the **eye** on an item's details page.
-2. Select any number of users who can access the item. Select **Save request**.
-3. Reopen the eye to change the selection. To remove your request, choose **Clear selections** and then **Save request**, or choose **Remove my request**.
+2. Select the users you want to watch with, then choose **Save**.
+3. Reopen the eye to change the selection. To remove your request, choose **Clear** and then **Save**. Choose **Cancel** to discard changes.
 
 An active request highlights the eye for accounts that can see the request. The caption shows **Alex wants to watch this with Sarah and Jamie**. Selecting users adds their names to the shared caption. It does not send a private invitation. Requests are item-specific, so a series and its episodes can have separate requests. Other users can add or remove their own requests independently. Playback stays available.
 

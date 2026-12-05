@@ -8,11 +8,12 @@
         : { format: names => names.join(', ') };
     const style = document.createElement('style');
     style.textContent = `
-        .watch-together-button { color: #fff; }
-        .watch-together-button svg { width: 1.5em; height: 1.5em; color: inherit; }
-        .watch-together-button svg path { fill: currentColor; }
+        .watch-together-button, .watch-together-status { --watch-together-active-color: #45e0d1; }
+        .watch-together-button svg { width: 1.5em; height: 1.5em; }
+        .watch-together-button svg path { fill: #fff; }
+        .watch-together-button[data-active="true"] svg path { fill: var(--watch-together-active-color); }
         .watch-together-button[hidden], .watch-together-status[hidden] { display: none !important; }
-        .watch-together-button[data-active="true"], .watch-together-status { color: #45e0d1; }
+        .watch-together-status { color: var(--watch-together-active-color); }
         .watch-together-status { margin-block: .5em; overflow-wrap: anywhere; }
         .watch-together-dialog { background: #202326; color: #fff; border: 0; border-radius: .6em;
             width: min(28em, calc(100vw - 3em)); max-height: 85vh; box-sizing: border-box; padding: 1.25em; }
@@ -108,17 +109,15 @@
         error.setAttribute('role', 'alert');
         error.hidden = true;
         const actions = create('div', 'watch-together-actions');
-        const save = create('button', '', 'Save request');
+        const save = create('button', '', 'Save');
         save.type = 'submit';
-        const clear = create('button', '', 'Clear selections');
-        const remove = create('button', '', 'Remove my request');
+        const clear = create('button', '', 'Clear');
         const cancel = create('button', '', 'Cancel');
-        for (const action of [clear, remove, cancel]) action.type = 'button';
+        for (const action of [clear, cancel]) action.type = 'button';
         clear.disabled = checks.length === 0;
         clear.addEventListener('click', () => checks.forEach(check => { check.checked = false; }));
-        remove.hidden = myViewerIds === null;
         cancel.addEventListener('click', () => dialog.close());
-        actions.append(save, clear, remove, cancel);
+        actions.append(save, clear, cancel);
         form.append(options, error, actions);
         dialog.append(heading, instructions, form);
         document.body.append(dialog);
@@ -130,13 +129,13 @@
         });
 
         let saving = false;
-        async function persist(method, data) {
+        async function persist(viewerIds) {
             if (saving) return;
             saving = true;
-            const enabled = [save, clear, remove, cancel, ...checks].filter(control => !control.disabled);
+            const enabled = [save, clear, cancel, ...checks].filter(control => !control.disabled);
             enabled.forEach(control => { control.disabled = true; });
             try {
-                await request(state, method, data);
+                await request(state, 'PUT', { viewerIds });
                 display(state, await request(state));
                 dialog.close();
             } catch {
@@ -153,7 +152,7 @@
         dialog.addEventListener('keydown', event => {
             const directions = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
             if (!(event.key in directions)) return;
-            const controls = [...checks, save, clear, remove, cancel]
+            const controls = [...checks, save, clear, cancel]
                 .filter(control => !control.disabled && !control.hidden);
             const index = controls.indexOf(document.activeElement);
             if (index < 0) return;
@@ -163,9 +162,8 @@
         });
         form.addEventListener('submit', event => {
             event.preventDefault();
-            void persist('PUT', { viewerIds: checks.filter(check => check.checked).map(check => check.value) });
+            void persist(checks.filter(check => check.checked).map(check => check.value));
         });
-        remove.addEventListener('click', () => void persist('DELETE'));
         dialog.showModal();
         (checks[0] || save).focus();
     }
