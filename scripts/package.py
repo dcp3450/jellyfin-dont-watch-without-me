@@ -14,6 +14,12 @@ tag = f"v{version}"
 if os.environ.get("GITHUB_REF_TYPE") == "tag" and os.environ["GITHUB_REF_NAME"] != tag:
     raise SystemExit(f"Tag must match the project version ({tag})")
 
+changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
+_, heading, release_notes = changelog.partition(f"\n## {version}\n")
+release_notes = release_notes.partition("\n## ")[0].strip()
+if not heading or not release_notes:
+    raise SystemExit(f"Add release notes under '## {version}' in CHANGELOG.md")
+
 dist = root / "dist"
 dist.mkdir(exist_ok=True)
 dll = root / f"src/bin/Release/{target}/Jellyfin.Plugin.WatchTogether.dll"
@@ -33,7 +39,7 @@ manifest = [{
     "category": "General",
     "versions": [{
         "version": version,
-        "changelog": "Add shared watch requests with optional viewer selection.",
+        "changelog": release_notes,
         "targetAbi": "12.4.0.0",
         "sourceUrl": f"{release_url}/{tag}/{archive.name}",
         "checksum": hashlib.md5(archive.read_bytes(), usedforsecurity=False).hexdigest(),

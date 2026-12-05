@@ -53,6 +53,10 @@ Run `python scripts/package.py` to generate the install ZIP and catalog manifest
 
 ## Release
 
+In each version bump PR, add a section to [CHANGELOG.md](CHANGELOG.md) using the four-part version in the project file. Summarize the user-visible changes since the previous release. Packaging uses that section for the Jellyfin catalog release notes.
+
+List repository-relative paths under **Files created**, **Files edited**, and **Files deleted**. Compare the previous release tag with the version bump branch using `git diff --name-status --no-renames <previous-tag> HEAD` after committing the release changes. Use `None` for an empty list. For the initial release, use the tracked files in the first tag as the baseline.
+
 The [Build plugin workflow](https://github.com/dcp3450/jellyfin-dont-watch-without-me/actions/workflows/build.yml) validates changes to `develop`. A matching version tag triggers publication.
 
 1. After merging the release changes, confirm the build passed for the commit you intend to release. From a local clone with `origin` pointing at this repository, fetch the updated branch and tag that commit:
