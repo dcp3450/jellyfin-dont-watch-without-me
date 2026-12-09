@@ -36,8 +36,10 @@ public sealed class WatchTogetherController(
 
         var relevant = store.ReadForUser(userId);
         var enabledUsers = users.GetUsers()
-            .Where(user => user.Id != userId && users.GetUserDto(user).Policy is { IsDisabled: false })
-            .ToDictionary(user => user.Id, user => user.Username);
+            .Where(user => user.Id != userId)
+            .Select(user => users.GetUserDto(user))
+            .Where(user => user.Policy is { IsDisabled: false })
+            .ToDictionary(user => user.Id);
         var incoming = new List<WatchListItem>();
         var outgoing = new List<WatchListItem>();
         foreach (var (itemId, requests) in relevant)
@@ -50,7 +52,7 @@ public sealed class WatchTogetherController(
 
             var title = item is Episode { SeriesName: { Length: > 0 } series } ? $"{series} — {item.Name}" : item.Name;
             var hasImage = item.HasImage(ImageType.Primary);
-            var owners = VisibleNames(requests.Where(request => request.OwnerId != userId).Select(request => request.OwnerId));
+            var owners = VisibleNames(requests.Where(request => request.OwnerId != userId).Select(request => request.OwnerId), includeHidden: true);
             if (owners.Length > 0)
             {
                 incoming.Add(new WatchListItem(itemId, title, hasImage, owners));
@@ -59,12 +61,13 @@ public sealed class WatchTogetherController(
             var mine = requests.FirstOrDefault(request => request.OwnerId == userId);
             if (mine is not null)
             {
-                outgoing.Add(new WatchListItem(itemId, title, hasImage, VisibleNames(mine.ViewerIds)));
+                outgoing.Add(new WatchListItem(itemId, title, hasImage, VisibleNames(mine.ViewerIds, includeHidden: false)));
             }
 
-            string[] VisibleNames(IEnumerable<Guid> ids) => ids.Distinct()
-                .Where(id => enabledUsers.ContainsKey(id) && CanAccess(itemId, id))
-                .Select(id => enabledUsers[id])
+            string[] VisibleNames(IEnumerable<Guid> ids, bool includeHidden) => ids.Distinct()
+                .Where(id => enabledUsers.TryGetValue(id, out var user)
+                    && (includeHidden || user.Policy is { IsHidden: false }) && CanAccess(itemId, id))
+                .Select(id => enabledUsers[id].Name)
                 .Order(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
         }
@@ -99,14 +102,29 @@ public sealed class WatchTogetherController(
         var names = eligible.Append(new Viewer(userId, requester.Username)).ToDictionary(viewer => viewer.Id, viewer => viewer.Name);
         var stored = store.Read(itemId);
         var requests = stored
-            .Where(request => names.ContainsKey(request.OwnerId))
-            .Select(request => new RequestSummary(
-                names[request.OwnerId],
-                request.ViewerIds.Where(names.ContainsKey).Select(id => names[id]).ToArray()))
+            .Where(request => request.OwnerId == userId || request.ViewerIds.Contains(userId))
+            .Select(request => (Request: request, Owner: RequestOwnerName(request.OwnerId)))
+            .Where(entry => entry.Owner is not null)
+            .Select(entry => new RequestSummary(
+                entry.Owner!,
+                entry.Request.ViewerIds.Where(names.ContainsKey).Select(id => names[id]).ToArray()))
             .OrderBy(request => request.Owner, StringComparer.OrdinalIgnoreCase)
             .ToArray();
         var mine = stored.FirstOrDefault(request => request.OwnerId == userId);
         return new ItemRequests(requests, eligible, mine?.ViewerIds.Where(names.ContainsKey).ToArray());
+
+        string? RequestOwnerName(Guid ownerId)
+        {
+            if (names.TryGetValue(ownerId, out var name))
+            {
+                return name;
+            }
+
+            // A hidden user may choose to identify themselves by sending a request.
+            var owner = ownerId == Guid.Empty ? null : users.GetUserById(ownerId);
+            return owner is not null && users.GetUserDto(owner).Policy is { IsDisabled: false } && CanAccess(itemId, ownerId)
+                ? owner.Username : null;
+        }
     }
 
     [HttpPut("Items/{itemId:guid}")]
@@ -175,7 +193,7 @@ public sealed class WatchTogetherController(
             }
 
             var policy = users.GetUserDto(user).Policy;
-            if (policy is { IsDisabled: false } && CanAccess(itemId, user.Id))
+            if (policy is { IsDisabled: false, IsHidden: false } && CanAccess(itemId, user.Id))
             {
                 yield return new Viewer(user.Id, user.Username);
             }
