@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.2.2.0
+
+- Restricted watch request captions to the requester and selected viewers who can access the title.
+- Removed accounts hidden from Jellyfin's sign-in screen from the viewer picker. Hidden accounts can still send requests to viewers they select.
+- Included the plugin's MIT license in the release ZIP alongside the Material Icons license.
+
+### Files created
+
+None.
+
+### Files edited
+
+- `CHANGELOG.md`
+- `README.md`
+- `scripts/package.py`
+- `src/Jellyfin.Plugin.WatchTogether.csproj`
+- `src/WatchTogetherController.cs`
+
+### Files deleted
+
+None.
+
 ## 0.2.1.1
 
 - Added a custom teal eye and play-button thumbnail for the Jellyfin plugin catalog and installed plugin card.
