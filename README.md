@@ -33,9 +33,9 @@ A published release is required for the catalog URL to resolve.
 2. Select the users you want to watch with, then choose **Save**.
 3. Reopen the eye to change the selection. To remove your request, choose **Clear** and then **Save**. Choose **Cancel** to discard changes.
 
-An active request highlights the eye for accounts that can see the request. The caption shows **Alex wants to watch this with Sarah and Jamie**. Selecting users adds their names to the shared caption. It does not send a private invitation. Requests are item-specific, so a series and its episodes can have separate requests. Other users can add or remove their own requests independently. Playback stays available.
+An active request highlights the eye for its requester and selected viewers who can access the item. Those participants can see the caption, such as **Alex wants to watch this with Sarah and Jamie**. Requests are item-specific, so a series and its episodes can have separate requests. Each requester can edit or remove their own requests independently. Playback stays available.
 
-The picker includes enabled accounts with access to the item, including accounts hidden from Jellyfin's sign-in screen. Signed-in users with access to the item can see its shared captions. Requests are stored in `watch-together.json` in Jellyfin's data directory.
+The picker includes enabled accounts with access to the item that are visible on Jellyfin's sign-in screen. A hidden account can still send a request, which shares its username with the selected viewers. Requests are stored in `watch-together.json` in Jellyfin's data directory.
 
 Open **Watch Together** from the top-right user menu or the left navigation in Jellyfin Web. **Requested for me** shows titles where someone selected you and groups requesters by title. **My requests** shows the titles you've requested and the viewers you selected. Select a title to open its details, where you can play it or edit your request with the eye button.
 
