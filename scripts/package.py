@@ -61,8 +61,8 @@ else:
     archive = dist / f"watch-together-{version}.zip"
     with ZipFile(archive, "w", compression=ZIP_DEFLATED) as output:
         output.write(dll, dll.name)
-        license_file = root / "MATERIAL-ICONS-LICENSE.txt"
-        output.write(license_file, license_file.name)
+        for license_name in ("LICENSE", "MATERIAL-ICONS-LICENSE.txt"):
+            output.write(root / license_name, license_name)
     versions.append({
         "version": version,
         "changelog": notes[version].strip(),
