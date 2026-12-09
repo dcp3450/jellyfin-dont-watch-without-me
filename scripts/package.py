@@ -5,6 +5,7 @@ import os
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
+from shutil import copyfile
 from urllib.request import urlopen
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -30,22 +31,32 @@ release_url = "https://github.com/dcp3450/jellyfin-dont-watch-without-me/release
 guid = "a670ba03-1c7c-4f64-9466-cfa7c891e61b"
 
 
-def published_version(release_version):
+def published_package(release_version):
     url = f"{release_url}/v{release_version}/manifest.json"
     with urlopen(url, timeout=30) as response:
         packages = json.load(response)
     for package in packages:
         if package["guid"] == guid:
-            for entry in package["versions"]:
-                if entry["version"] == release_version:
-                    return {**entry, "changelog": notes[release_version].strip()}
-    raise SystemExit(f"Missing version {release_version} in {url}")
+            return package
+    raise SystemExit(f"Missing plugin in {url}")
+
+
+def published_version(package, release_version):
+    for entry in package["versions"]:
+        if entry["version"] == release_version:
+            return {**entry, "changelog": notes[release_version].strip()}
+    raise SystemExit(f"Missing version {release_version} in its published manifest")
 
 
 versions = []
 if args.backfill:
-    versions.append(published_version(version))
+    package = published_package(version)
+    versions.append(published_version(package, version))
+    image_url = package.get("imageUrl")
 else:
+    thumbnail = root / "assets/plugin-thumbnail.png"
+    copyfile(thumbnail, dist / thumbnail.name)
+    image_url = f"{release_url}/{tag}/{thumbnail.name}"
     dll = root / f"src/bin/Release/{target}/Jellyfin.Plugin.WatchTogether.dll"
     archive = dist / f"watch-together-{version}.zip"
     with ZipFile(archive, "w", compression=ZIP_DEFLATED) as output:
@@ -63,7 +74,7 @@ else:
 
 if args.backfill or os.environ.get("GITHUB_REF_TYPE") == "tag":
     older_versions = list(notes)[list(notes).index(version) + 1:]
-    versions.extend(published_version(older_version) for older_version in older_versions)
+    versions.extend(published_version(published_package(older_version), older_version) for older_version in older_versions)
 
 manifest = [{
     "guid": guid,
@@ -74,4 +85,6 @@ manifest = [{
     "category": "General",
     "versions": versions,
 }]
+if image_url:
+    manifest[0]["imageUrl"] = image_url
 (dist / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

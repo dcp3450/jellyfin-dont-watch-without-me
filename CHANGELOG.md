@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.1.1
+
+- Added a custom teal eye and play-button thumbnail for the Jellyfin plugin catalog and installed plugin card.
+
+### Files created
+
+- `assets/plugin-thumbnail.png`
+
+### Files edited
+
+- `CHANGELOG.md`
+- `scripts/package.py`
+- `src/Jellyfin.Plugin.WatchTogether.csproj`
+
+### Files deleted
+
+None.
+
 ## 0.2.1.0
 
 - Made **Watch Together** accessible from the top-right user menu in Jellyfin Web, including layouts where the left navigation is hidden.
